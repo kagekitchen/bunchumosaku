@@ -1,0 +1,563 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>文中模索</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@400;500;700&family=Shippori+Mincho+B1:wght@400;700&family=Kaisei+Opti:wght@400;700&display=swap" rel="stylesheet">
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+:root {
+  --paper: #f7f0e3;
+  --ink: #1c1409;
+  --faded: #6b5e4a;
+  --accent: #7a1c1c;
+  --gold: #c9a84c;
+  --blue: #1a3a6b;
+}
+body {
+  background: #0e0b06;
+  font-family: 'Shippori Mincho B1', 'Noto Serif JP', serif;
+  min-height: 100vh;
+  display: flex; align-items: center; justify-content: center;
+  overflow-x: hidden;
+}
+body::before {
+  content: ''; position: fixed; inset: 0;
+  background:
+    radial-gradient(ellipse at 15% 85%, rgba(122,28,28,0.12) 0%, transparent 55%),
+    radial-gradient(ellipse at 85% 15%, rgba(26,58,107,0.12) 0%, transparent 55%),
+    repeating-linear-gradient(0deg, transparent, transparent 3px, rgba(255,255,255,0.007) 3px, rgba(255,255,255,0.007) 4px);
+  pointer-events: none;
+}
+.screen { display: none; width: 100vw; min-height: 100vh; align-items: center; justify-content: center; padding: 20px; }
+.screen.active { display: flex; }
+
+/* ===== TITLE ===== */
+#title-screen { flex-direction: column; }
+.title-frame {
+  background: var(--paper); border: 2px solid var(--gold);
+  box-shadow: 0 0 0 1px rgba(201,168,76,0.3), 0 0 60px rgba(201,168,76,0.08), 0 30px 100px rgba(0,0,0,0.75);
+  padding: 52px 68px; text-align: center;
+  max-width: 440px; width: 100%; position: relative;
+  animation: riseIn 0.8s cubic-bezier(0.22,1,0.36,1);
+}
+.corner { position: absolute; width: 20px; height: 20px; border-color: var(--gold); border-style: solid; opacity: 0.65; }
+.corner.tl { top: 10px; left: 10px; border-width: 1px 0 0 1px; }
+.corner.tr { top: 10px; right: 10px; border-width: 1px 1px 0 0; }
+.corner.bl { bottom: 10px; left: 10px; border-width: 0 0 1px 1px; }
+.corner.br { bottom: 10px; right: 10px; border-width: 0 1px 1px 0; }
+.title-eyebrow { font-size: 11px; letter-spacing: 6px; color: var(--gold); margin-bottom: 28px; opacity: 0.8; }
+.title-vertical-block { display: flex; justify-content: center; align-items: center; gap: 16px; margin-bottom: 16px; }
+.title-vline { width: 1px; height: 80px; background: linear-gradient(to bottom, transparent, var(--gold), transparent); opacity: 0.55; }
+.title-kanji {
+  writing-mode: vertical-rl; text-orientation: mixed;
+  font-family: 'Kaisei Opti', serif; font-size: 60px; font-weight: 700;
+  color: var(--ink); letter-spacing: 14px; line-height: 1.05;
+  text-shadow: 2px 3px 0 rgba(201,168,76,0.2), 4px 6px 14px rgba(28,20,9,0.1);
+}
+.title-reading { font-size: 11px; letter-spacing: 6px; color: var(--faded); margin-bottom: 5px; }
+.title-tagline { font-size: 11px; color: var(--faded); letter-spacing: 2px; margin-bottom: 32px; opacity: 0.65; }
+.divider { display: flex; align-items: center; gap: 12px; margin: 22px 0; opacity: 0.45; }
+.divider::before, .divider::after { content: ''; flex: 1; height: 1px; background: var(--gold); }
+.divider span { color: var(--gold); font-size: 13px; }
+.diff-section-label { font-size: 11px; letter-spacing: 4px; color: var(--faded); margin-bottom: 13px; }
+.diff-row { display: flex; gap: 10px; justify-content: center; margin-bottom: 30px; }
+.diff-btn {
+  flex: 1; padding: 11px 8px;
+  border: 1px solid rgba(201,168,76,0.4); background: transparent;
+  font-family: inherit; font-size: 13px; color: var(--faded);
+  cursor: pointer; letter-spacing: 2px; transition: all 0.2s;
+}
+.diff-btn::after { content: attr(data-sub); display: block; font-size: 10px; letter-spacing: 1px; margin-top: 3px; opacity: 0.6; }
+.diff-btn:hover { border-color: var(--gold); color: var(--ink); background: rgba(201,168,76,0.12); }
+.diff-btn.selected { background: var(--gold); border-color: var(--gold); color: var(--ink); font-weight: 700; }
+.start-btn {
+  width: 100%; padding: 16px; background: var(--accent); border: none;
+  color: var(--paper); font-family: inherit; font-size: 15px; font-weight: 700;
+  letter-spacing: 6px; cursor: pointer; transition: all 0.25s; overflow: hidden; position: relative;
+}
+.start-btn::after { content: ''; position: absolute; inset: 0; background: linear-gradient(135deg, rgba(255,255,255,0.08) 0%, transparent 60%); }
+.start-btn:hover { background: #9e2323; letter-spacing: 8px; box-shadow: 0 6px 30px rgba(122,28,28,0.5); }
+
+/* ===== GAME ===== */
+#game-screen { flex-direction: column; align-items: center; }
+.game-wrap { width: min(96vw, 780px); animation: riseIn 0.5s ease; }
+.game-hud { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; padding: 0 2px; }
+.hud-q { color: var(--gold); font-size: 13px; letter-spacing: 3px; }
+.hud-diff { font-size: 11px; padding: 3px 12px; border: 1px solid rgba(201,168,76,0.5); color: var(--gold); letter-spacing: 3px; }
+.hud-score { color: rgba(247,240,227,0.7); font-size: 13px; letter-spacing: 1px; }
+
+.book-card {
+  background: var(--paper); border: 2px solid rgba(201,168,76,0.6);
+  box-shadow: 6px 6px 0 rgba(201,168,76,0.12), 0 20px 70px rgba(0,0,0,0.6);
+  padding: 44px 20px 36px; position: relative;
+}
+.book-card::before {
+  content: ''; position: absolute; inset: 0;
+  background: repeating-linear-gradient(90deg, transparent, transparent 30px, rgba(201,168,76,0.065) 30px, rgba(201,168,76,0.065) 31px);
+  pointer-events: none;
+}
+
+/* 縦書きエリア：flex-direction: row-reverse で右から左（縦書き読み順） */
+.text-zone {
+  display: flex;
+  flex-direction: row-reverse;
+  align-items: center; justify-content: center;
+  min-height: 220px; position: relative;
+}
+
+.nav-btn {
+  flex-shrink: 0; width: 44px; height: 44px;
+  background: transparent; border: 1px solid rgba(201,168,76,0.5);
+  color: var(--gold); font-size: 20px; cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  transition: all 0.18s; z-index: 2; position: relative;
+}
+.nav-btn:hover:not(:disabled) { background: var(--gold); color: var(--ink); }
+.nav-btn:disabled { opacity: 0.15; cursor: not-allowed; }
+.nav-btn::after {
+  content: attr(data-label);
+  position: absolute; bottom: -20px;
+  font-size: 9px; letter-spacing: 1px; color: var(--faded);
+  white-space: nowrap; opacity: 0; transition: opacity 0.2s; pointer-events: none;
+}
+.nav-btn:hover:not(:disabled)::after { opacity: 1; }
+
+.sentence-wrap {
+  flex: 1; display: flex; justify-content: center; align-items: center;
+  min-height: 220px; padding: 0 16px; overflow: hidden;
+}
+.vertical-sentence {
+  writing-mode: vertical-rl; text-orientation: mixed;
+  font-size: clamp(15px, 2vw, 20px); line-height: 2.4;
+  letter-spacing: 0.18em; color: var(--ink);
+  max-height: 220px; text-align: center;
+  transition: opacity 0.22s;
+}
+.vertical-sentence.out { opacity: 0; }
+
+.loading-text {
+  writing-mode: vertical-rl; color: var(--faded);
+  font-size: 14px; letter-spacing: 4px;
+  animation: pulse 1.4s ease-in-out infinite;
+}
+@keyframes pulse { 0%,100%{opacity:0.3} 50%{opacity:0.9} }
+
+.hints-zone {
+  position: relative; z-index: 1; min-height: 28px; margin-top: 22px;
+  display: flex; flex-wrap: wrap; gap: 8px; justify-content: center;
+}
+.hint-tag {
+  background: rgba(26,58,107,0.08); border: 1px solid rgba(26,58,107,0.35);
+  color: var(--blue); font-size: 12px; padding: 5px 14px; letter-spacing: 2px;
+  animation: fadeUp 0.3s ease;
+}
+.action-row {
+  position: relative; z-index: 1; margin-top: 24px;
+  display: flex; gap: 10px; justify-content: center; flex-wrap: wrap;
+}
+.btn-hint {
+  padding: 9px 22px; border: 1px solid rgba(26,58,107,0.6); background: transparent;
+  color: var(--blue); font-family: inherit; font-size: 12px;
+  letter-spacing: 3px; cursor: pointer; transition: all 0.18s;
+}
+.btn-hint:hover:not(:disabled) { background: var(--blue); color: white; }
+.btn-hint:disabled { opacity: 0.3; cursor: not-allowed; }
+.btn-answer {
+  padding: 9px 26px; border: 1px solid var(--accent); background: var(--accent);
+  color: var(--paper); font-family: inherit; font-size: 12px;
+  font-weight: 700; letter-spacing: 3px; cursor: pointer; transition: all 0.18s;
+}
+.btn-answer:hover { background: #9e2323; }
+.answer-zone {
+  position: relative; z-index: 1; display: none;
+  flex-direction: column; align-items: center; gap: 12px;
+  margin-top: 20px; animation: fadeUp 0.3s ease;
+}
+.answer-zone.open { display: flex; }
+.ans-input {
+  width: min(340px, 100%); padding: 12px 18px;
+  border: 1px solid var(--gold); background: white;
+  font-family: inherit; font-size: 16px; color: var(--ink);
+  text-align: center; letter-spacing: 3px; outline: none; transition: border-color 0.2s;
+}
+.ans-input:focus { border-color: var(--accent); }
+.btn-submit {
+  padding: 10px 44px; background: var(--gold); border: none;
+  color: var(--ink); font-family: inherit; font-size: 13px;
+  font-weight: 700; letter-spacing: 4px; cursor: pointer; transition: all 0.18s;
+}
+.btn-submit:hover { background: #d9b45a; transform: translateY(-1px); }
+
+/* ===== モーダル ===== */
+.modal-bg { display: none; position: fixed; inset: 0; background: rgba(14,11,6,0.88); z-index: 200; align-items: center; justify-content: center; }
+.modal-bg.open { display: flex; }
+.modal-box {
+  background: var(--paper); border: 2px solid var(--gold);
+  padding: 46px 52px; text-align: center; max-width: 380px; width: 90vw;
+  animation: popIn 0.3s cubic-bezier(0.34,1.56,0.64,1);
+}
+.modal-verdict { font-size: 38px; font-weight: 700; margin-bottom: 18px; line-height: 1; }
+.verdict-correct { color: var(--accent); }
+.verdict-wrong { color: var(--blue); }
+.modal-work-title { font-size: 22px; color: var(--ink); letter-spacing: 3px; margin-bottom: 5px; font-weight: 700; }
+.modal-author { font-size: 13px; color: var(--faded); letter-spacing: 3px; margin-bottom: 6px; }
+.modal-pts { font-size: 14px; color: var(--gold); letter-spacing: 2px; margin-bottom: 26px; }
+.modal-next {
+  padding: 12px 44px; background: var(--ink); border: none;
+  color: var(--paper); font-family: inherit; font-size: 13px;
+  font-weight: 700; letter-spacing: 4px; cursor: pointer; transition: all 0.2s;
+}
+.modal-next:hover { background: var(--accent); }
+
+/* ===== 結果 ===== */
+#result-screen { flex-direction: column; align-items: center; }
+.result-card {
+  background: var(--paper); border: 2px solid var(--gold);
+  box-shadow: 0 0 0 1px rgba(201,168,76,0.2), 0 30px 100px rgba(0,0,0,0.7);
+  padding: 48px 60px; text-align: center; max-width: 440px; width: 100%;
+  animation: riseIn 0.6s ease; position: relative;
+}
+.result-ornament { color: var(--gold); font-size: 18px; margin-bottom: 10px; letter-spacing: 6px; }
+.result-eyebrow { font-size: 11px; letter-spacing: 5px; color: var(--faded); margin-bottom: 26px; }
+.result-score-num { font-size: 70px; font-weight: 700; color: var(--accent); line-height: 1; }
+.result-score-unit { font-size: 13px; color: var(--faded); letter-spacing: 4px; margin-bottom: 26px; }
+.result-list { width: 100%; border-collapse: collapse; margin-bottom: 26px; text-align: left; }
+.result-list tr { border-bottom: 1px solid rgba(201,168,76,0.22); }
+.result-list td { padding: 9px 6px; font-size: 12px; letter-spacing: 1px; color: var(--ink); vertical-align: middle; }
+.result-list .col-no { color: var(--faded); width: 22px; }
+.result-list .col-pts { text-align: right; font-weight: 700; color: var(--accent); }
+.result-list tr.miss td { color: var(--faded); }
+.result-list tr.miss .col-pts { color: var(--faded); }
+.btn-retry {
+  display: block; width: 100%; padding: 14px; background: var(--accent); border: none;
+  color: var(--paper); font-family: inherit; font-size: 14px; font-weight: 700;
+  letter-spacing: 5px; cursor: pointer; transition: all 0.2s; margin-bottom: 10px;
+}
+.btn-retry:hover { background: #9e2323; letter-spacing: 7px; }
+.btn-home {
+  display: block; width: 100%; padding: 12px; background: transparent;
+  border: 1px solid rgba(201,168,76,0.5); color: var(--faded);
+  font-family: inherit; font-size: 12px; letter-spacing: 4px; cursor: pointer; transition: all 0.2s;
+}
+.btn-home:hover { background: rgba(201,168,76,0.12); color: var(--ink); border-color: var(--gold); }
+
+@keyframes riseIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes popIn { from { opacity: 0; transform: scale(0.88); } to { opacity: 1; transform: scale(1); } }
+@keyframes fadeUp { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+</style>
+</head>
+<body>
+
+<!-- タイトル -->
+<div id="title-screen" class="screen active">
+  <div class="title-frame">
+    <div class="corner tl"></div><div class="corner tr"></div>
+    <div class="corner bl"></div><div class="corner br"></div>
+    <div class="title-eyebrow">青 空 文 庫</div>
+    <div class="title-vertical-block">
+      <div class="title-vline"></div>
+      <div class="title-kanji">文中模索</div>
+      <div class="title-vline"></div>
+    </div>
+    <div class="title-reading">ぶんちゅうもさく</div>
+    <div class="title-tagline">一文から作品を言い当てよ</div>
+    <div class="divider"><span>✦</span></div>
+    <div class="diff-section-label">難 易 度 を 選 ぶ</div>
+    <div class="diff-row">
+      <button class="diff-btn selected" data-diff="easy" data-sub="著名作品" onclick="selectDiff(this)">やさしい</button>
+      <button class="diff-btn" data-diff="normal" data-sub="中級作品" onclick="selectDiff(this)">ふつう</button>
+      <button class="diff-btn" data-diff="hard" data-sub="難解作品" onclick="selectDiff(this)">むずかしい</button>
+    </div>
+    <button class="start-btn" onclick="startGame()">は じ め る</button>
+  </div>
+</div>
+
+<!-- ゲーム -->
+<div id="game-screen" class="screen">
+  <div class="game-wrap">
+    <div class="game-hud">
+      <div class="hud-q" id="hud-q">第 1 問 / 全 5 問</div>
+      <div class="hud-diff" id="hud-diff">やさしい</div>
+      <div class="hud-score" id="hud-score">スコア：0</div>
+    </div>
+    <div class="book-card">
+      <!--
+        縦書き読み順：右が先・左が後
+        flex-direction: row-reverse により、HTML上の順 [prev][text][next] が
+        画面上では [next=左][text][prev=右] と並ぶ
+        › = 前の文（右に配置）
+        ‹ = 次の文（左に配置）
+      -->
+      <div class="text-zone">
+        <button class="nav-btn" id="btn-prev" data-label="前の文" onclick="moveSent(-1)" disabled>›</button>
+        <div class="sentence-wrap" id="sentence-wrap">
+          <div class="loading-text">読 み 込 み 中 …</div>
+        </div>
+        <button class="nav-btn" id="btn-next" data-label="次の文" onclick="moveSent(1)" disabled>‹</button>
+      </div>
+      <div class="hints-zone" id="hints-zone"></div>
+      <div class="action-row">
+        <button class="btn-hint" id="btn-hint" onclick="giveHint()">💡 ヒント</button>
+        <button class="btn-answer" onclick="toggleAns()">✏️ 答える</button>
+      </div>
+      <div class="answer-zone" id="answer-zone">
+        <input class="ans-input" id="ans-input" type="text" placeholder="作品のタイトルを入力…"
+          onkeydown="if(event.key==='Enter')submitAns()">
+        <button class="btn-submit" onclick="submitAns()">決　定</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 結果 -->
+<div id="result-screen" class="screen">
+  <div class="result-card">
+    <div class="corner tl"></div><div class="corner tr"></div>
+    <div class="corner bl"></div><div class="corner br"></div>
+    <div class="result-ornament">✦ ✦ ✦</div>
+    <div class="result-eyebrow">ゲ ー ム 終 了</div>
+    <div class="result-score-num" id="res-num">0</div>
+    <div class="result-score-unit">ポイント</div>
+    <table class="result-list" id="res-list"></table>
+    <button class="btn-retry" onclick="retryGame()">もう一度あそぶ</button>
+    <button class="btn-home" onclick="goHome()">難易度を変える</button>
+  </div>
+</div>
+
+<!-- フィードバックモーダル -->
+<div class="modal-bg" id="modal">
+  <div class="modal-box">
+    <div class="modal-verdict" id="m-verdict"></div>
+    <div class="modal-work-title" id="m-title"></div>
+    <div class="modal-author" id="m-author"></div>
+    <div class="modal-pts" id="m-pts"></div>
+    <button class="modal-next" id="m-next" onclick="nextQ()">次の問題へ</button>
+  </div>
+</div>
+
+<script>
+// ===== 作品DB（タイトル・著者・ヒントのみ。本文はAPIで生成） =====
+const DB = {
+  easy: [
+    { title: "吾輩は猫である", author: "夏目漱石",   hints: ["夏目漱石",   "9文字", "吾輩は○○である"] },
+    { title: "坊っちゃん",     author: "夏目漱石",   hints: ["夏目漱石",   "5文字", "○っ○ゃん"] },
+    { title: "羅生門",         author: "芥川龍之介", hints: ["芥川龍之介", "3文字", "羅○門"] },
+    { title: "銀河鉄道の夜",   author: "宮沢賢治",   hints: ["宮沢賢治",   "8文字", "銀河○○の夜"] },
+    { title: "走れメロス",     author: "太宰治",     hints: ["太宰治",     "6文字", "走れ○○○"] },
+  ],
+  normal: [
+    { title: "こころ",     author: "夏目漱石",   hints: ["夏目漱石",   "3文字", "こ○ろ"] },
+    { title: "舞姫",       author: "森鴎外",     hints: ["森鴎外",     "2文字", "舞○"] },
+    { title: "山月記",     author: "中島敦",     hints: ["中島敦",     "3文字", "山○記"] },
+    { title: "藪の中",     author: "芥川龍之介", hints: ["芥川龍之介", "4文字", "藪の○"] },
+    { title: "蜘蛛の糸",   author: "芥川龍之介", hints: ["芥川龍之介", "5文字", "蜘蛛の○"] },
+  ],
+  hard: [
+    { title: "細雪",       author: "谷崎潤一郎", hints: ["谷崎潤一郎", "2文字", "細○"] },
+    { title: "雪国",       author: "川端康成",   hints: ["川端康成",   "2文字", "雪○"] },
+    { title: "斜陽",       author: "太宰治",     hints: ["太宰治",     "2文字", "斜○"] },
+    { title: "伊豆の踊子", author: "川端康成",   hints: ["川端康成",   "6文字", "伊豆の○○子"] },
+    { title: "人間失格",   author: "太宰治",     hints: ["太宰治",     "4文字", "人間○○"] },
+  ]
+};
+
+// ===== 状態 =====
+let selectedDiff = 'easy';
+let questions = [], qIdx = 0;
+let sentences = [], sentIdx = 0;
+let shownSet = new Set();   // 表示した文のインデックス集合
+let hintLevel = 0;
+let totalScore = 0, results = [];
+let answerOpen = false, isLoading = false;
+
+// 得点計算：見た文の枚数×150 + ヒント数×100 を1000から減点
+function calcPoints(sentCount, hintCount, correct) {
+  if (!correct) return 0;
+  return Math.max(50, 1000 - (sentCount - 1) * 150 - hintCount * 100);
+}
+
+// ===== Claude APIで本文10文を取得 =====
+async function fetchSentences(book) {
+  const prompt = `青空文庫に収録されている${book.author}「${book.title}」の本文から、連続する10文を作中のランダムな箇所（冒頭・末尾以外）から抜き出してください。句点や括弧で自然に区切った文単位で。JSONのみ返答。
+
+{"sentences":["文1","文2","文3","文4","文5","文6","文7","文8","文9","文10"]}`;
+
+  const res = await fetch("https://api.anthropic.com/v1/messages", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      model: "claude-sonnet-4-20250514",
+      max_tokens: 1000,
+      messages: [{ role: "user", content: prompt }]
+    })
+  });
+  const data = await res.json();
+  const raw = data.content.map(b => b.text || "").join("");
+  const clean = raw.replace(/```json|```/g, "").trim();
+  return JSON.parse(clean).sentences;
+}
+
+// ===== ゲーム制御 =====
+function selectDiff(el) {
+  document.querySelectorAll('.diff-btn').forEach(b => b.classList.remove('selected'));
+  el.classList.add('selected');
+  selectedDiff = el.dataset.diff;
+}
+
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+function startGame() {
+  const pool = [...DB[selectedDiff]];
+  for (let i = pool.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [pool[i], pool[j]] = [pool[j], pool[i]];
+  }
+  questions = pool.slice(0, 5);
+  qIdx = 0; totalScore = 0; results = [];
+  showScreen('game-screen');
+  loadQuestion();
+}
+
+async function loadQuestion() {
+  hintLevel = 0; answerOpen = false;
+  sentences = []; shownSet = new Set();
+
+  document.getElementById('hints-zone').innerHTML = '';
+  document.getElementById('answer-zone').classList.remove('open');
+  document.getElementById('ans-input').value = '';
+  document.getElementById('btn-hint').disabled = false;
+  document.getElementById('btn-prev').disabled = true;
+  document.getElementById('btn-next').disabled = true;
+  updateHUD();
+  setLoading(true);
+
+  try {
+    sentences = await fetchSentences(questions[qIdx]);
+    // 中間付近のランダムな位置から開始
+    const mid = Math.floor(sentences.length / 2);
+    sentIdx = mid - 1 + Math.floor(Math.random() * 3);
+    sentIdx = Math.max(1, Math.min(sentIdx, sentences.length - 2));
+    shownSet.add(sentIdx);
+    setLoading(false);
+    renderSentence();
+  } catch(e) {
+    setLoading(false);
+    getSentenceEl().textContent = "読み込みに失敗しました。";
+  }
+}
+
+function setLoading(on) {
+  isLoading = on;
+  const wrap = document.getElementById('sentence-wrap');
+  wrap.innerHTML = on
+    ? '<div class="loading-text">読 み 込 み 中 …</div>'
+    : '<div class="vertical-sentence" id="v-text"></div>';
+}
+
+function getSentenceEl() { return document.getElementById('v-text'); }
+
+function updateHUD() {
+  document.getElementById('hud-q').textContent = `第 ${qIdx + 1} 問 / 全 5 問`;
+  document.getElementById('hud-diff').textContent =
+    { easy: 'やさしい', normal: 'ふつう', hard: 'むずかしい' }[selectedDiff];
+  document.getElementById('hud-score').textContent = `スコア：${totalScore}`;
+}
+
+function renderSentence(dir = 0) {
+  if (isLoading) return;
+  const el = getSentenceEl();
+  if (!el) return;
+  if (dir !== 0) {
+    el.classList.add('out');
+    setTimeout(() => { el.textContent = sentences[sentIdx]; el.classList.remove('out'); }, 220);
+  } else {
+    el.textContent = sentences[sentIdx];
+  }
+  document.getElementById('btn-prev').disabled = sentIdx === 0;
+  document.getElementById('btn-next').disabled = sentIdx === sentences.length - 1;
+}
+
+function moveSent(dir) {
+  if (isLoading || !sentences.length) return;
+  const next = sentIdx + dir;
+  if (next < 0 || next >= sentences.length) return;
+  sentIdx = next;
+  shownSet.add(sentIdx);
+  renderSentence(dir);
+}
+
+function giveHint() {
+  if (hintLevel >= 3) return;
+  const q = questions[qIdx];
+  const labels = ['作者', '文字数', '穴埋め'];
+  const tag = document.createElement('div');
+  tag.className = 'hint-tag';
+  tag.textContent = `${labels[hintLevel]}：${q.hints[hintLevel]}`;
+  document.getElementById('hints-zone').appendChild(tag);
+  hintLevel++;
+  if (hintLevel >= 3) document.getElementById('btn-hint').disabled = true;
+}
+
+function toggleAns() {
+  const az = document.getElementById('answer-zone');
+  answerOpen = !answerOpen;
+  if (answerOpen) { az.classList.add('open'); setTimeout(() => document.getElementById('ans-input').focus(), 80); }
+  else az.classList.remove('open');
+}
+
+function submitAns() {
+  const input = document.getElementById('ans-input').value.trim();
+  if (!input) return;
+  const q = questions[qIdx];
+  const correct = normalize(input) === normalize(q.title);
+  const pts = calcPoints(shownSet.size, hintLevel, correct);
+  results.push({ title: q.title, author: q.author, correct, pts });
+  if (correct) totalScore += pts;
+  showModal(correct, q, pts);
+}
+
+function normalize(s) {
+  return s.replace(/[\s　・『』「」]/g, '').toLowerCase()
+    .replace(/[ａ-ｚＡ-Ｚ]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0))
+    .replace(/[ぁ-ん]/g, c => String.fromCharCode(c.charCodeAt(0) + 0x60));
+}
+
+function showModal(correct, q, pts) {
+  document.getElementById('m-verdict').textContent = correct ? '正　解' : '不正解';
+  document.getElementById('m-verdict').className = 'modal-verdict ' + (correct ? 'verdict-correct' : 'verdict-wrong');
+  document.getElementById('m-title').textContent = `『${q.title}』`;
+  document.getElementById('m-author').textContent = `著：${q.author}`;
+  document.getElementById('m-pts').textContent = correct ? `＋${pts} ポイント獲得` : '０ ポイント';
+  document.getElementById('m-next').textContent = qIdx < 4 ? '次の問題へ' : '結果を見る';
+  document.getElementById('modal').classList.add('open');
+}
+
+function nextQ() {
+  document.getElementById('modal').classList.remove('open');
+  qIdx++;
+  if (qIdx >= 5) showResult(); else loadQuestion();
+}
+
+function showResult() {
+  document.getElementById('res-num').textContent = totalScore;
+  const tbody = document.getElementById('res-list');
+  tbody.innerHTML = '';
+  results.forEach((r, i) => {
+    const tr = document.createElement('tr');
+    tr.className = r.correct ? 'correct' : 'miss';
+    tr.innerHTML = `<td class="col-no">${i+1}</td><td>『${r.title}』</td><td class="col-pts">${r.correct ? '+'+r.pts : '―'}</td>`;
+    tbody.appendChild(tr);
+  });
+  showScreen('result-screen');
+}
+
+function retryGame() { startGame(); }
+function goHome() { showScreen('title-screen'); }
+</script>
+</body>
+</html>
